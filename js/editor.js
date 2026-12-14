@@ -51,7 +51,7 @@
             <label class="field"><span>Date</span><input type="date" name="date" required></label>
             <label class="field"><span>Time</span><input type="time" name="time"></label>
           </div>
-          ${review ? `<p class="review-note">${App.icon("check")}<span>Here's your day, sorted. Fix anything that's off, then tap Save.</span></p>` : ""}
+          ${review ? `<p class="review-note">${App.icon("check")}<span>Here's your day, sorted${review.model ? ` by ${App.escapeHtml(review.model)}` : ""}. Fix anything that's off, then tap Save.</span></p>` : ""}
           <div class="ed-fields"></div>
           ${review ? "" : `<p class="hint">${App.icon("mic")}<span>Tip: tap the microphone on your keyboard to talk instead of typing. Fill in only the sections you want.</span></p>`}
           ${String(e.transcript || "").trim() ? `<details class="ed-said"><summary>What I said</summary><div class="ed-said-text">${App.escapeHtml(String(e.transcript).trim())}</div></details>` : ""}

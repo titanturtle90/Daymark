@@ -1,10 +1,10 @@
-const CACHE_NAME = "daymark-v16";
+const CACHE_NAME = "daymark-v17";
 const PRECACHE_URLS = [
   "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
   "./css/app.css?v=11",
   "./js/config.js?v=5", "./js/core.js?v=4", "./js/photos.js?v=1", "./js/store.js?v=4", "./js/lock.js?v=1",
-  "./js/editor.js?v=6", "./js/voice.js?v=1", "./js/calendar.js?v=3", "./js/day.js?v=4", "./js/query.js?v=4", "./js/search.js?v=7", "./js/onthisday.js?v=1",
-  "./js/backup.js?v=2", "./js/import.js?v=1", "./js/reminder.js?v=1", "./js/settings.js?v=5", "./js/app.js?v=4"
+  "./js/editor.js?v=7", "./js/voice.js?v=2", "./js/calendar.js?v=3", "./js/day.js?v=4", "./js/query.js?v=4", "./js/search.js?v=7", "./js/onthisday.js?v=1",
+  "./js/backup.js?v=2", "./js/import.js?v=1", "./js/reminder.js?v=1", "./js/settings.js?v=6", "./js/app.js?v=4"
 ];
 
 self.addEventListener("install", event => {

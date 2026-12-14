@@ -32,6 +32,7 @@
       date,
       weekday: App.parseDate(date).toLocaleDateString("en-US", { weekday: "long" }),
       words,
+      model: voice.model(),
       existing: base ? {
         summary: str(base.summary),
         notes: str(base.text),
@@ -82,6 +83,14 @@
     },
 
     clearDraft() { App.lsSet(DRAFT_KEY, undefined); },
+
+    // Which Claude model sorts your days (Settings → Voice entries).
+    MODELS: [
+      { key: "haiku", label: "Haiku 5.5", note: "cheapest, about 0.04¢ an entry" },
+      { key: "sonnet", label: "Sonnet 5.5", note: "balanced, about 1¢ an entry" },
+      { key: "opus", label: "Opus 5.5", note: "most capable, about 3¢ an entry" }
+    ],
+    model() { const m = (App.store.settings || {}).sortModel; return voice.MODELS.some(x => x.key === m) ? m : "sonnet"; },
 
     open({ date } = {}) {
       const draft = App.lsGet(DRAFT_KEY, null);
@@ -166,7 +175,7 @@
           const e = apply(base, day, words, result, false);
           busy = false;
           sheet.close(true);
-          App.openEditor({ entry: e, review: true });
+          App.openEditor({ entry: e, review: { model: result.model } });
         } catch (err) {
           console.warn("Sorting failed", err);
           busy = false;

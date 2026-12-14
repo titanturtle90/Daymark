@@ -105,6 +105,13 @@ exports.dailyReminder = onSchedule({
  */
 const SECTION_KEYS = ["sleep", "work", "personal", "mental", "gym"];
 
+// The models you can pick in Settings → Voice entries. Sonnet is the default.
+const MODELS = {
+  haiku: { id: "claude-haiku-5-5", label: "Haiku 5.5" },
+  sonnet: { id: "claude-sonnet-5-5", label: "Sonnet 5.5" },
+  opus: { id: "claude-opus-5-5", label: "Opus 5.5" }
+};
+
 const SORT_SCHEMA = {
   type: "object",
   properties: {
@@ -200,18 +207,20 @@ exports.sortDay = onCall({
     knownTags: (Array.isArray(d.knownTags) ? d.knownTags : []).map(str).filter(Boolean).slice(0, 80)
   };
 
+  const model = MODELS[d.model] || MODELS.sonnet;
   const client = new Anthropic({ apiKey: ANTHROPIC_API_KEY.value() });
+  const params = {
+    model: model.id,
+    max_tokens: 16000,
+    output_config: { effort: "medium", format: { type: "json_schema", schema: SORT_SCHEMA } },
+    system: SORT_SYSTEM,
+    messages: [{ role: "user", content: userPrompt(input) }]
+  };
+  // If Claude declines (rare), let the API retry on another model. Haiku has no fallback.
+  if (model !== MODELS.haiku) Object.assign(params, { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" });
   let response;
   try {
-    response = await client.beta.messages.create({
-      model: "claude-opus-5-5",
-      max_tokens: 16000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "medium", format: { type: "json_schema", schema: SORT_SCHEMA } },
-      system: SORT_SYSTEM,
-      messages: [{ role: "user", content: userPrompt(input) }]
-    });
+    response = await client.beta.messages.create(params);
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError) {
       logger.error("Anthropic API key was rejected");
@@ -233,10 +242,11 @@ exports.sortDay = onCall({
   const text = response.content.filter(b => b.type === "text").map(b => b.text).join("");
   let out;
   try { out = JSON.parse(text); } catch (e) { throw new HttpsError("internal", "Claude's answer couldn't be read."); }
-  logger.info("Sorted a day", { date: input.date, merged: !!input.existing, inTokens: response.usage.input_tokens, outTokens: response.usage.output_tokens });
+  logger.info("Sorted a day", { model: model.id, date: input.date, merged: !!input.existing, inTokens: response.usage.input_tokens, outTokens: response.usage.output_tokens });
   return {
     summary: str(out.summary).trim(),
     sections: Object.fromEntries(SECTION_KEYS.map(k => [k, str((out.sections || {})[k]).trim()])),
-    tags: (Array.isArray(out.tags) ? out.tags : []).map(t => str(t).trim()).filter(Boolean).slice(0, 12)
+    tags: (Array.isArray(out.tags) ? out.tags : []).map(t => str(t).trim()).filter(Boolean).slice(0, 12),
+    model: model.label
   };
 });

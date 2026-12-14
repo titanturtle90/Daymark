@@ -85,6 +85,18 @@
           <p class="muted">Available after signing in with Google, so a forgotten PIN can always be reset.</p>`}
       </section>
 
+      ${cloud && App.voice.available() ? `
+      <section class="card settings">
+        <h2 class="card-kicker">${App.icon("mic")} Voice entries</h2>
+        <p>Claude sorts what you say into sections. Pick which Claude does it:</p>
+        <label class="field inline"><span>Sort my day with</span>
+          <select name="sortModel">
+            ${App.voice.MODELS.map(m => `<option value="${m.key}" ${m.key === App.voice.model() ? "selected" : ""}>${m.label}: ${m.note}</option>`).join("")}
+          </select>
+        </label>
+        <p class="muted small">Costs are paid from your Anthropic API credit. The check screen shows which model sorted each day.</p>
+      </section>` : ""}
+
       <section class="card settings reminder-card">
         <h2 class="card-kicker">${App.icon("bell")} Daily reminder</h2>
         <div data-reminder><p class="muted small">Loading…</p></div>
@@ -174,6 +186,11 @@
     root.querySelector('[name="autoloc"]').onchange = ev => App.lsSet("daymark.autoLocation", ev.target.checked);
     on("import", () => App.openImport());
     renderReminder(root.querySelector("[data-reminder]"));
+    const modelSel = root.querySelector('[name="sortModel"]');
+    if (modelSel) modelSel.onchange = () => {
+      App.store.saveSettings({ ...(App.store.settings || {}), sortModel: modelSel.value });
+      App.toast(`Voice entries will be sorted by ${App.voice.MODELS.find(m => m.key === modelSel.value).label}`);
+    };
 
     // ---- smart search settings ----
     const saveSettings = patch => App.store.saveSettings({ ...(App.store.settings || {}), ...patch });
