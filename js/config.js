@@ -21,6 +21,11 @@ window.DAYMARK_FIREBASE_CONFIG = {
 // Without it (null), Settings shows the reminder as not set up.
 window.DAYMARK_PUSH_KEY = "BGigaRPExW3fbwijGVbIGj95mwY5DWR7-evAwzVwGw8ouHHrIzjVeeRXJq3g-xYW1ItsvfM2vzuHpSSVmVkwX6k";
 
+// Voice entries: "Tell me about your day", sorted into sections by Claude.
+// Turn on once the sortDay function and its API key are set up
+// (README → "Voice entries"). While false, + opens the typing editor.
+window.DAYMARK_VOICE = false;
+
 /* Example:
 window.DAYMARK_FIREBASE_CONFIG = {
   apiKey: "AIza...",

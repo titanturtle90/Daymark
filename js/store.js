@@ -7,7 +7,8 @@
  *
  * Entry shape:
  *  { id, date: "YYYY-MM-DD", time: "HH:MM" | null, text (older free notes),
- *    sections: { sleep, work, personal, mental, gym }, tags: [],
+ *    sections: { sleep, work, personal, mental, gym }, summary?, transcript?,
+ *    pendingWords? (voice entries, see voice.js), tags: [],
  *    starred, location: { label, lat, lng } | null,
  *    photos: [{ id, w, h, url?, thumbUrl?, takenAt?, sourceKey? }],
  *    source: "manual" | "photo-import", createdAt, updatedAt }
@@ -201,7 +202,7 @@
       if (!vocabCache) {
         const words = new Set();
         for (const e of entries.values()) {
-          const text = [App.entryText(e), (e.tags || []).join(" "), e.location && e.location.label].filter(Boolean).join(" ");
+          const text = [App.entrySearchText(e), (e.tags || []).join(" "), e.location && e.location.label].filter(Boolean).join(" ");
           App.searchText(text).split(" ").forEach(w => { if (w.length > 1) words.add(w); });
         }
         vocabCache = [...words];

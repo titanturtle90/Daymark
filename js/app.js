@@ -77,7 +77,7 @@
       history.replaceState(null, "", location.pathname + location.hash);
       App.reminder.openWriting();
     }
-    if (user) App.reminder.refresh();
+    if (user) { App.reminder.refresh(); App.voice.sortPending(); }
   }
 
   async function signOut() {

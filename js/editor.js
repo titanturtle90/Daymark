@@ -10,11 +10,16 @@
 
   App.autoLocation = () => App.lsGet("daymark.autoLocation", true);
 
-  App.openEditor = ({ entry, date } = {}) => {
-    const isNew = !entry;
+  // New entries start with "Tell me about your day" when voice sorting is
+  // available (see voice.js); { classic: true } opens the typing editor.
+  // { review: true } shows an entry Claude just sorted, before it's saved.
+  App.openEditor = ({ entry, date, classic, review } = {}) => {
+    if (!entry && !classic && App.voice && App.voice.available()) return App.voice.open({ date });
+    // Not saved yet: a blank new entry, or a sorted one waiting for review.
+    const isNew = !entry || !App.store.get(entry.id);
     let e;
     let restored = false;
-    if (isNew) {
+    if (!entry) {
       const draft = App.lsGet(DRAFT_KEY, null);
       if (draft && (App.entryText(draft) || (draft.photos || []).length)) {
         e = draft; restored = true;
@@ -27,17 +32,18 @@
     e.sections = { ...(e.sections || {}) };
     // Trimmed, empty sections dropped: what actually gets saved (and compared for "discard changes?").
     const compact = secs => Object.fromEntries(App.SECTIONS.map(x => [x.key, String((secs || {})[x.key] || "").trim()]).filter(([, v]) => v));
-    const snapshot = () => JSON.stringify({ ...e, text: String(e.text || "").trim(), sections: compact(e.sections) });
-    const initial = snapshot();
+    const snapshot = () => JSON.stringify({ ...e, text: String(e.text || "").trim(), sections: compact(e.sections), summary: String(e.summary || "").trim() });
+    // A reviewed entry isn't saved yet, so closing it always asks first.
+    const initial = review ? "" : snapshot();
     // Photos uploaded in this editing session (deleted again if you discard).
-    const newUploads = new Set(isNew ? (e.photos || []).map(p => p.id) : []);
+    const newUploads = new Set(!entry ? (e.photos || []).map(p => p.id) : []);
     // Saved photos you removed (deleted from storage only once you save).
     const removed = [];
     let uploading = 0;
     let locToken = 0;
 
     const sheet = App.sheet({
-      title: isNew ? "New entry" : "Edit entry",
+      title: review ? "Check your day" : isNew ? "New entry" : "Edit entry",
       full: true,
       html: `
         <form class="editor" autocomplete="off">
@@ -45,8 +51,10 @@
             <label class="field"><span>Date</span><input type="date" name="date" required></label>
             <label class="field"><span>Time</span><input type="time" name="time"></label>
           </div>
+          ${review ? `<p class="review-note">${App.icon("check")}<span>Here's your day, sorted. Fix anything that's off, then tap Save.</span></p>` : ""}
           <div class="ed-fields"></div>
-          <p class="hint">${App.icon("mic")}<span>Tip: tap the microphone on your keyboard to talk instead of typing. Fill in only the sections you want.</span></p>
+          ${review ? "" : `<p class="hint">${App.icon("mic")}<span>Tip: tap the microphone on your keyboard to talk instead of typing. Fill in only the sections you want.</span></p>`}
+          ${String(e.transcript || "").trim() ? `<details class="ed-said"><summary>What I said</summary><div class="ed-said-text">${App.escapeHtml(String(e.transcript).trim())}</div></details>` : ""}
 
           <section class="ed-section">
             <div class="ed-label">${App.icon("image")} Photos</div>
@@ -94,10 +102,12 @@
     const scroller = sheet.body;
     // Older entries keep their single block of text as a "Notes" box on top.
     const fields = [];
+    if (review || String(e.summary || "").trim()) fields.push({ key: "summary", label: "Summary", hint: "The day in one line" });
     if (e.text) fields.push({ key: "text", label: "Notes", hint: "" });
     App.SECTIONS.forEach(x => fields.push({ key: x.key, label: x.label, hint: x.hint }));
-    const getVal = f => String((f.key === "text" ? e.text : e.sections[f.key]) || "");
-    const setVal = (f, v) => { if (f.key === "text") e.text = v; else e.sections[f.key] = v; };
+    const top = k => k === "text" || k === "summary"; // stored on the entry itself, not in sections
+    const getVal = f => String((top(f.key) ? e[f.key] : e.sections[f.key]) || "");
+    const setVal = (f, v) => { if (top(f.key)) e[f.key] = v; else e.sections[f.key] = v; };
     const fieldsEl = form.querySelector(".ed-fields");
     fieldsEl.innerHTML = fields.map(f => `
       <section class="ed-field">
@@ -160,7 +170,7 @@
     requestAnimationFrame(() => fields.forEach(f => grow(f.el)));
 
     let finished = false; // saved or discarded: a pending draft write must not resurrect it
-    const saveDraft = App.debounce(() => { if (isNew && !finished) App.lsSet(DRAFT_KEY, e); }, 400);
+    const saveDraft = App.debounce(() => { if (!entry && !finished) App.lsSet(DRAFT_KEY, e); }, 400);
     function changed() { saveDraft(); }
 
     // ---- photos ----
@@ -284,13 +294,16 @@
       finished = true;
       locToken++;
       newUploads.forEach(id => App.store.deletePhoto({ id }).catch(() => {}));
-      if (isNew) App.lsSet(DRAFT_KEY, undefined);
+      if (!entry) App.lsSet(DRAFT_KEY, undefined);
+      if (review) App.toast("Your words are kept. Tap + to pick up where you left off.", { duration: 5000 });
     }
 
     sheet.body.querySelector('[data-a="save"]').onclick = async () => {
       if (uploading) return App.toast("Hang on, photos are still uploading…");
       if (tagIn.value.trim()) addTag(tagIn.value);
       e.text = String(e.text || "").trim();
+      e.summary = String(e.summary || "").trim();
+      if (!e.summary) delete e.summary;
       e.sections = compact(e.sections);
       if (e.location && !e.location.label.trim()) e.location = null;
       if (!App.entryText(e) && !(e.photos || []).length) return App.toast("Write something or add a photo first.");
@@ -301,7 +314,8 @@
         const saved = await App.store.save(e);
         removed.forEach(p => App.store.deletePhoto(p).catch(() => {}));
         newUploads.clear();
-        if (isNew) App.lsSet(DRAFT_KEY, undefined);
+        if (!entry) App.lsSet(DRAFT_KEY, undefined);
+        if (review) App.voice.clearDraft();
         sheet.close(true);
         App.toast(isNew ? "Saved" : "Updated");
         App.emit("saved", saved);
@@ -322,6 +336,6 @@
     };
 
     if (restored) App.toast("Restored your unsaved draft");
-    if (isNew && !restored) setTimeout(() => fields[0].el.focus(), 320);
+    if (!entry && !restored) setTimeout(() => fields[0].el.focus(), 320);
   };
 })(window.App);

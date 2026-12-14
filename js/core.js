@@ -60,12 +60,19 @@
     { key: "mental", label: "Mental", hint: "How were you feeling? Anything on your mind?" },
     { key: "gym", label: "Gym", hint: "Workout or movement today?" }
   ];
+  // Dictated entries also keep a one-line summary (entry.summary), your exact
+  // words (entry.transcript) and, until Claude has sorted them, the newest
+  // unsorted words (entry.pendingWords).
   const secText = (e, key) => String((e.sections && e.sections[key]) || "").trim();
+  const str = v => String(v || "").trim();
   // The words you wrote, without section labels: for search and name matching.
-  App.entryText = e => [String(e.text || "").trim(), ...App.SECTIONS.map(s => secText(e, s.key))].filter(Boolean).join("\n");
-  // One labelled line for lists: "Sleep: 7 hours · Work: capstone workshop".
-  App.entryOverview = e => [String(e.text || "").trim(), ...App.SECTIONS.filter(s => secText(e, s.key)).map(s => `${s.label}: ${secText(e, s.key)}`)]
-    .filter(Boolean).join(" · ").replace(/\s+/g, " ");
+  // A dictated entry that hasn't been sorted yet falls back to what you said.
+  App.entryText = e => [str(e.text), ...App.SECTIONS.map(s => secText(e, s.key))].filter(Boolean).join("\n") || str(e.transcript);
+  // Everything searchable: notes, summary and your exact words.
+  App.entrySearchText = e => [App.entryText(e), str(e.summary), str(e.transcript)].filter(Boolean).join("\n");
+  // One line for lists: the summary, or "Sleep: 7 hours · Work: capstone workshop".
+  App.entryOverview = e => (str(e.summary) || [str(e.text), ...App.SECTIONS.filter(s => secText(e, s.key)).map(s => `${s.label}: ${secText(e, s.key)}`)]
+    .filter(Boolean).join(" · ") || str(e.transcript)).replace(/\s+/g, " ");
 
   // ---------- text helpers ----------
   // Lowercase and strip accents so "Café" matches "cafe".

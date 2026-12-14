@@ -19,12 +19,14 @@ It's an installable web app (PWA) built from plain HTML, CSS, and JavaScript wit
 
 **PIN lock:** a 4-digit PIN is asked for on open and again after the app has been in the background (immediately, or after 1, 5, or 15 minutes). The journal is hidden in the app switcher. If you forget the PIN, sign out and back in with Google to reset it. The PIN only stops someone holding your unlocked phone. Your data is protected by your Google sign-in and the Firebase security rules.
 
+**Voice entries:** tap **+**, then tap the 🎤 on the iPhone keyboard and talk about your day in one big box. Tap **Sort my day** and Claude (Opus 5.5) turns it into the Sleep, Work, Personal, Mental and Gym sections, writes a one-line summary, and adds tags for the people, places and activities you mention (using your People nicknames). You check it and tap Save. Your exact words are kept under "What I said" and are searchable. Talking again on a day that already has an entry adds to it. Offline, or if sorting fails, your words are saved as they are and sorted automatically later. Needs Google sign-in and the one-time setup under "Voice entries" below; until then **+** opens the typing editor.
+
 **Daily reminder:** a notification at a time you pick (8 PM to start) asking how your day was. It's skipped on days you've already written, and tapping it opens a new entry for today. Turn it on in Settings → Daily reminder, from the Home Screen app (iPhone only allows notifications for installed web apps, iOS 16.4 or later). It needs Google sign-in and the one-time setup under "Daily reminder" below.
 
 **This phone only mode:** if `js/config.js` has no Firebase settings, or you choose it on the welcome screen, entries are stored in the browser on that device only. To move them to the cloud later, download a backup, sign in, and restore the backup.
 
 ### Coming in later versions
-AI transcription with a record button, auto-tagging, an AI "ask my journal" chat with links to the source days, daily/weekly/monthly/yearly recaps, and PDF export.
+an in-app record button, an AI "ask my journal" chat with links to the source days, daily/weekly/monthly/yearly recaps, and PDF export.
 
 ## Setting up Firebase (one time)
 
@@ -97,6 +99,17 @@ Cost: Cloud Scheduler includes 3 free jobs, and about 9,000 runs a month is well
 
 The reminder's settings are stored in `users/{uid}/meta/reminder`: `{ enabled, time, tz, lastSent, lastResult, devices }`. `lastResult` shows what happened on the last day it acted.
 
+### Voice entries (one time)
+
+Sorting is done by the `sortDay` function in `functions/index.js`, which calls Claude with your Anthropic API key. Only the account in its `OWNERS` list (the same UID as the Firestore rules) can use it. It costs about 3¢ per entry with Claude Opus 5.5, so roughly $1 a month for one entry a day.
+
+1. Get an API key: sign up at [console.anthropic.com](https://console.anthropic.com), add credit under *Billing*, then *API Keys → Create Key*.
+2. Store it in Google Secret Manager as **`ANTHROPIC_API_KEY`**: open [Secret Manager](https://console.cloud.google.com/security/secret-manager/create?project=daymark-19a58), signed in as the project owner, enter the name `ANTHROPIC_API_KEY`, paste the key as the secret value, and click *Create secret*.
+3. Deploy the functions (from a clone, as in "Daily reminder" above): `(cd functions && npm install)` then `npx --yes firebase-tools@latest deploy --only functions --project daymark-19a58 --force`.
+4. Set `window.DAYMARK_VOICE = true` in `js/config.js` and publish.
+
+To use a different model, change `model` in `sortDay`. To stop it, set `DAYMARK_VOICE` back to `false`, or delete the key in the Anthropic console.
+
 ## Data model
 
 Firestore: `users/{uid}/entries/{entryId}`
@@ -106,10 +119,13 @@ Firestore: `users/{uid}/entries/{entryId}`
   id, date: "2026-10-14", time: "14:05" | null,
   text,                                  // older free-form notes
   sections: { sleep, work, personal, mental, gym },
+  summary?,                              // one-line summary (voice entries)
+  transcript?,                           // your exact dictated words ("What I said")
+  pendingWords?,                         // dictated words not sorted yet (sorted later)
   tags: ["Sam", "hiking"], starred: false,
   location: { label: "Oxford Exchange, Tampa", lat, lng } | null,
   photos: [{ id, w, h, url, thumbUrl, takenAt?, sourceKey? }],
-  source: "manual" | "photo-import", createdAt, updatedAt
+  source: "manual" | "voice" | "photo-import", createdAt, updatedAt
 }
 ```
 
@@ -125,7 +141,8 @@ js/core.js          helpers, dates, toast, sheet, dialogs, location, routing
 js/photos.js        EXIF "date taken" reader + photo resizing
 js/store.js         Firestore/Storage (cloud) and IndexedDB (this phone only) storage
 js/lock.js          PIN lock
-js/editor.js        new/edit entry sheet
+js/editor.js        new/edit entry sheet (also the "Check your day" review)
+js/voice.js         "Tell me about your day": dictate, sort with Claude, save
 js/calendar.js      month view (home)
 js/day.js           day view + shared entry card
 js/query.js         reads plain-English searches (dates, "highlights", filler words)
@@ -137,7 +154,7 @@ js/reminder.js      daily reminder sign-up (push notifications)
 js/settings.js      settings screen
 js/app.js           boot, sign-in, welcome screen
 sw.js, manifest.json  PWA bits (sw.js also shows reminder notifications)
-functions/          the scheduled function that sends the daily reminder
+functions/          server functions: the daily reminder and sorting voice entries with Claude
 firestore.rules, storage.rules, firebase.json, cors.json  Firebase config
 ```
 

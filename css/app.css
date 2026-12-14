@@ -537,3 +537,23 @@ mark { background: var(--gold-soft); color: inherit; border-radius: 3px; padding
 .ed-field .ed-paper textarea { min-height: 60px; font-size: 17.5px; }
 .entry-sec + .entry-sec { margin-top: 12px; }
 .entry-sec-label { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 1px; }
+
+/* ---------- voice entries ---------- */
+.voice { display: flex; flex-direction: column; gap: 12px; }
+.voice-day { max-width: 220px; }
+.voice-paper textarea { min-height: 0; height: 300px; overflow-y: auto; font-size: 18px; }
+.voice-merge { display: flex; gap: 8px; align-items: flex-start; margin: 0 2px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--gold-soft); color: var(--ink-2); font-size: 15px; line-height: 1.45; }
+.voice-merge .ic { flex: none; width: 17px; height: 17px; margin-top: 2px; color: var(--gold); }
+.voice-busy { text-align: center; padding: 22vh 0 0; }
+.voice-busy .spinner { width: 40px; height: 40px; border-width: 4px; margin: 0 auto 18px; }
+.voice-busy-title { font-family: var(--font-head); font-size: 22px; margin-bottom: 4px; }
+.review-note { display: flex; gap: 8px; align-items: flex-start; margin: 0 2px 4px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--ink-2); font-size: 15px; line-height: 1.45; }
+.review-note .ic { flex: none; width: 17px; height: 17px; margin-top: 2px; color: var(--accent); stroke-width: 2.4; }
+.ed-said, .entry-said { margin-top: 4px; }
+.ed-said summary, .entry-said summary { cursor: pointer; color: var(--ink-3); font-size: 14px; font-weight: 600; letter-spacing: .04em; padding: 4px 2px; }
+.ed-said-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 6px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--card-2); color: var(--ink-2); font-size: 16px; line-height: 1.6; }
+.entry-said .entry-text { margin-top: 4px; color: var(--ink-2); font-size: 16px; }
+.entry-said { margin-top: 12px; }
+.entry-summary { font-family: var(--font-head); font-size: 19px; line-height: 1.4; font-style: italic; color: var(--ink); margin: 0 0 12px; cursor: text; }
+.entry-pending { display: flex; gap: 6px; align-items: center; margin-top: 12px; font-size: 14px; color: var(--ink-3); }
+.entry-pending .ic { width: 16px; height: 16px; flex: none; }

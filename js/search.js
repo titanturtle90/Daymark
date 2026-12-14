@@ -16,7 +16,7 @@
   // word groups and typo fixes (see query.js).
   const parsed = () => App.parseQuery(state.q, App.todayStr(), { settings: App.store.settings, vocab: App.store.vocab() });
   const active = () => !!(state.q.trim() || state.tags.size || state.starred || state.from || state.to);
-  const hay = e => App.searchText([App.entryText(e), (e.tags || []).join(" "), e.location && e.location.label].filter(Boolean).join(" "));
+  const hay = e => App.searchText([App.entrySearchText(e), (e.tags || []).join(" "), e.location && e.location.label].filter(Boolean).join(" "));
   const newestFirst = (a, b) => (a.date === b.date ? String(b.time || "").localeCompare(String(a.time || "")) : a.date < b.date ? 1 : -1);
 
   // Everything except the words: dates in the question, highlights, the

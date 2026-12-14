@@ -28,10 +28,19 @@
       const o = App.snippet(e, opts.clip);
       if (App.entryText(e) && o) body = `<div class="entry-text" data-a="edit">${App.richText(o, opts.terms)}</div>`;
     } else {
+      if (String(e.summary || "").trim()) body += `<p class="entry-summary" data-a="edit">${App.richText(String(e.summary).trim(), opts.terms)}</p>`;
       if (e.text) body += `<div class="entry-sec">${filled.length ? `<div class="entry-sec-label">Notes</div>` : ""}<div class="entry-text" data-a="edit">${App.richText(e.text, opts.terms)}</div></div>`;
       filled.forEach(x => {
         body += `<div class="entry-sec"><div class="entry-sec-label">${App.escapeHtml(x.label)}</div><div class="entry-text" data-a="edit">${App.richText(String(e.sections[x.key]).trim(), opts.terms)}</div></div>`;
       });
+      const said = String(e.transcript || "").trim();
+      if (said && !filled.length && !e.text) {
+        // Not sorted yet: show the words themselves.
+        body += `<div class="entry-sec"><div class="entry-text" data-a="edit">${App.richText(said, opts.terms)}</div></div>`;
+      } else if (said) {
+        body += `<details class="entry-said"><summary>What I said</summary><div class="entry-text">${App.richText(said, opts.terms)}</div></details>`;
+      }
+      if (String(e.pendingWords || "").trim()) body += `<p class="entry-pending">${App.icon("clock")} ${filled.length ? "Your latest words aren't sorted yet." : "Not sorted yet."} Daymark will sort ${filled.length ? "them" : "this"} when it's back online.</p>`;
     }
     return `
       <article class="entry ${e.starred ? "starred" : ""}" data-id="${App.escapeHtml(e.id)}">
