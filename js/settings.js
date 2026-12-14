@@ -85,6 +85,11 @@
           <p class="muted">Available after signing in with Google, so a forgotten PIN can always be reset.</p>`}
       </section>
 
+      <section class="card settings reminder-card">
+        <h2 class="card-kicker">${App.icon("bell")} Daily reminder</h2>
+        <div data-reminder><p class="muted small">Loading…</p></div>
+      </section>
+
       <section class="card settings">
         <h2 class="card-kicker">${App.icon("pin")} Location</h2>
         <label class="switch-row">
@@ -168,6 +173,7 @@
     if (delaySel) delaySel.onchange = () => App.lock.setDelay(Number(delaySel.value));
     root.querySelector('[name="autoloc"]').onchange = ev => App.lsSet("daymark.autoLocation", ev.target.checked);
     on("import", () => App.openImport());
+    renderReminder(root.querySelector("[data-reminder]"));
 
     // ---- smart search settings ----
     const saveSettings = patch => App.store.saveSettings({ ...(App.store.settings || {}), ...patch });
@@ -261,6 +267,57 @@
       const ok = await App.confirm({ title: "Erase everything?", message: "Every entry and photo on this device will be deleted. Download a backup first if you might want them.", confirmText: "Erase", danger: true });
       if (ok) { await App.store.eraseAll(); App.toast("Erased"); }
     });
+  }
+
+  // ---- daily reminder ----
+  const fmtTime = t => { const [h, m] = t.split(":").map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); };
+
+  async function renderReminder(box, error) {
+    if (!box) return;
+    const R = App.reminder;
+    const why = {
+      local: "Available after signing in with Google.",
+      unconfigured: "Not switched on for your account yet. It needs a one-time setup (see README → Daily reminder).",
+      install: "Open Daymark from its Home Screen icon to turn on reminders. iPhone only allows notifications for installed apps.",
+      unsupported: "This browser can't show notifications. On iPhone, update to iOS 16.4 or later and open Daymark from the Home Screen.",
+      blocked: "Notifications are turned off for Daymark. To allow them: iPhone Settings → Notifications → Daymark → Allow Notifications, then come back here."
+    }[R.availability()];
+    if (why) { box.innerHTML = `<p class="muted">${why}</p>`; return; }
+    const st = await R.load().catch(() => null) || { time: R.DEFAULT_TIME };
+    if (!box.isConnected) return;
+    const on = R.onHere;
+    box.innerHTML = `
+      <label class="switch-row">
+        <span>Remind me to write</span>
+        <input type="checkbox" name="remind" ${on ? "checked" : ""}>
+      </label>
+      <label class="field inline reminder-time" ${on ? "" : "hidden"}><span>At</span>
+        <input type="time" name="remindAt" value="${App.escapeHtml(st.time)}">
+      </label>
+      <p class="muted small">${on
+        ? `A notification at ${fmtTime(st.time)} each day, skipped if you've already written that day.`
+        : st.enabled ? "Your reminder is on for another device. Turn it on here to get it on this phone too."
+        : `A notification each evening (${fmtTime(st.time)} unless you change it), skipped if you've already written that day.`}</p>
+      ${error ? `<p class="small danger-text">${App.escapeHtml(error)}</p>` : ""}`;
+    const sw = box.querySelector('[name="remind"]');
+    const timeIn = box.querySelector('[name="remindAt"]');
+    sw.onchange = async () => {
+      sw.disabled = true;
+      try {
+        if (sw.checked) { await R.enable(timeIn.value || st.time); App.toast(`Reminder on for ${fmtTime(timeIn.value || st.time)}`); }
+        else { await R.disable(); App.toast("Reminder off"); }
+        renderReminder(box);
+      } catch (e) {
+        console.error(e);
+        const msg = e.message === "blocked" ? "" : e.message === "not-allowed" ? "Daymark needs permission to show notifications. Tap the switch again and choose Allow." : "Couldn't turn on the reminder: " + (e.message || e);
+        renderReminder(box, msg);
+      }
+    };
+    timeIn.onchange = async () => {
+      if (!timeIn.value) return;
+      try { await R.setTime(timeIn.value); App.toast(`Reminder moved to ${fmtTime(timeIn.value)}`); renderReminder(box); }
+      catch (e) { renderReminder(box, "Couldn't save the time: " + (e.message || e)); }
+    };
   }
 
   App.views.settings = {

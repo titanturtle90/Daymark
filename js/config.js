@@ -16,6 +16,11 @@ window.DAYMARK_FIREBASE_CONFIG = {
   appId: "1:901555261359:web:bb2a199fbabf40558ca95a"
 };
 
+// Public key for the daily reminder's push notifications (not a secret).
+// It comes from the Cloud Shell setup in README → "Daily reminder".
+// Leave as null until then; Settings shows the reminder as not set up.
+window.DAYMARK_PUSH_KEY = null;
+
 /* Example:
 window.DAYMARK_FIREBASE_CONFIG = {
   apiKey: "AIza...",

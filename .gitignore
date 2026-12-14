@@ -3,3 +3,5 @@ key.json
 *-key.json
 *service-account*.json
 .DS_Store
+node_modules/
+vapid*.json

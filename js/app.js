@@ -72,6 +72,12 @@
     if (activeAccount !== account) return; // signed out from the lock screen
     $("app").hidden = false;
     App.route();
+    // Opened by tapping the reminder notification: start today's entry.
+    if (new URLSearchParams(location.search).has("write")) {
+      history.replaceState(null, "", location.pathname + location.hash);
+      App.reminder.openWriting();
+    }
+    if (user) App.reminder.refresh();
   }
 
   async function signOut() {

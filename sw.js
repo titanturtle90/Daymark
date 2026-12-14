@@ -1,10 +1,10 @@
-const CACHE_NAME = "daymark-v13";
+const CACHE_NAME = "daymark-v14";
 const PRECACHE_URLS = [
   "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
   "./css/app.css?v=10",
-  "./js/config.js?v=2", "./js/core.js?v=3", "./js/photos.js?v=1", "./js/store.js?v=3", "./js/lock.js?v=1",
+  "./js/config.js?v=3", "./js/core.js?v=3", "./js/photos.js?v=1", "./js/store.js?v=3", "./js/lock.js?v=1",
   "./js/editor.js?v=5", "./js/calendar.js?v=3", "./js/day.js?v=3", "./js/query.js?v=4", "./js/search.js?v=6", "./js/onthisday.js?v=1",
-  "./js/backup.js?v=2", "./js/import.js?v=1", "./js/settings.js?v=4", "./js/app.js?v=2"
+  "./js/backup.js?v=2", "./js/import.js?v=1", "./js/reminder.js?v=1", "./js/settings.js?v=5", "./js/app.js?v=3"
 ];
 
 self.addEventListener("install", event => {
@@ -54,4 +54,31 @@ self.addEventListener("fetch", event => {
       }))
     );
   }
+});
+
+// ---------- daily reminder (sent by functions/index.js) ----------
+self.addEventListener("push", event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { /* plain text */ }
+  // iPhone requires every push to show a notification.
+  event.waitUntil(self.registration.showNotification(data.title || "Daymark", {
+    body: data.body || "How was your day? Tap to write today's entry.",
+    icon: "icon-192.png",
+    badge: "icon-192.png",
+    tag: "daymark-reminder",
+    data: { url: data.url || "./?write=1#/calendar" }
+  }));
+});
+
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || "./", self.registration.scope).href;
+  event.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+    const open = list.find(c => c.url.startsWith(self.registration.scope));
+    if (open) {
+      open.postMessage({ type: "daymark-write" });
+      return open.focus();
+    }
+    return clients.openWindow(url);
+  }));
 });
