@@ -24,7 +24,7 @@ window.DAYMARK_PUSH_KEY = "BGigaRPExW3fbwijGVbIGj95mwY5DWR7-evAwzVwGw8ouHHrIzjVe
 // Voice entries: "Tell me about your day", sorted into sections by Claude.
 // Turn on once the sortDay function and its API key are set up
 // (README → "Voice entries"). While false, + opens the typing editor.
-window.DAYMARK_VOICE = false;
+window.DAYMARK_VOICE = true;
 
 /* Example:
 window.DAYMARK_FIREBASE_CONFIG = {
