@@ -18,8 +18,8 @@ window.DAYMARK_FIREBASE_CONFIG = {
 
 // Public key for the daily reminder's push notifications (not a secret).
 // It comes from the Cloud Shell setup in README → "Daily reminder".
-// Leave as null until then; Settings shows the reminder as not set up.
-window.DAYMARK_PUSH_KEY = null;
+// Without it (null), Settings shows the reminder as not set up.
+window.DAYMARK_PUSH_KEY = "BGigaRPExW3fbwijGVbIGj95mwY5DWR7-evAwzVwGw8ouHHrIzjVeeRXJq3g-xYW1ItsvfM2vzuHpSSVmVkwX6k";
 
 /* Example:
 window.DAYMARK_FIREBASE_CONFIG = {
